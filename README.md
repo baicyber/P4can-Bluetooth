@@ -2,6 +2,8 @@
 
 > 用手机浏览器通过蓝牙控制 P4-CAN 板子的轻量控制台。
 
+[中文](README.md) · [English](README.en.md) · [Français](README.fr.md)
+
 本项目只开源**网页控制页面**与**实现原理**，不包含 P4-CAN 固件源码，也不包含运行在路由器上的网关后端源码。
 
 ```
@@ -129,8 +131,13 @@ j <id> end
 
 ```
 .
-├── index.html    # 网页控制页面（单文件，无外部依赖）
-└── README.md     # 本说明：原理与协议
+├── index.html       # 网页控制页面（单文件，无外部依赖）
+├── README.md        # 本说明：原理与协议
+├── README.en.md     # 英文说明
+├── README.fr.md     # 法文说明
+├── LICENSE          # MIT 许可证
+├── assets/          # 页面预览截图
+└── docs/sponsor/    # 赞助与联系二维码
 ```
 
 ## 范围说明
@@ -142,3 +149,31 @@ j <id> end
 
 1. 网关服务：在手机能访问、且蓝牙能连到 P4 的设备上运行，提供 `/api/state`、`/api/connect`、`/api/scan`、`/api/ota` 以及 `/b/api/*` 转发。
 2. P4 固件：支持上面描述的 BLE peripheral 服务和 HTTP-over-BLE 隧道（`who` 应答里带 `api=1`）。
+
+---
+
+## ☕ 赞助
+
+> 本项目免费开源。如果它确实帮到了你，欢迎赞助作者一些token，助力后续更新~
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/sponsor/web_alipay.jpg" width="220" alt="支付宝收款码"><br><sub><b>支付宝</b></sub></td>
+    <td align="center"><img src="docs/sponsor/wechat_reward_qr.jpg" width="220" alt="微信赞赏码"><br><sub><b>微信赞赏</b></sub></td>
+  </tr>
+</table>
+
+## 📮 联系作者
+
+> 问题反馈，更多项目。
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/sponsor/web_douyin.jpg" width="220" alt="抖音二维码"><br><sub><b>抖音 · @耶基大学懂事长</b><br>抖音号 <code>yejiuni</code></sub></td>
+    <td align="center"><img src="docs/sponsor/web_wechatauthor.jpg" width="220" alt="微信作者二维码"><br><sub><b>微信 · 扫码添加</b></sub></td>
+  </tr>
+</table>
+
+---
+
+[English](README.en.md) · [Français](README.fr.md)
