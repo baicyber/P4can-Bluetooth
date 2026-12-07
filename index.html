@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<title>P4-CAN · 蓝牙车控台</title>
+<style>
+  :root{
+    --bg:#0a0d12; --card:#12171f; --card2:#161c26; --line:rgba(255,255,255,.08);
+    --fg:#e8edf5; --muted:#8792a3; --accent:#22d3ee; --accent2:#34d399;
+    --warn:#fbbf24; --bad:#f87171; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#12202b 0%,var(--bg) 55%) no-repeat,var(--bg);
+       color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;
+       min-height:100vh;padding:env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom))}
+  .wrap{max-width:520px;margin:0 auto}
+  header{display:flex;align-items:center;gap:10px;padding:18px 4px 10px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#22d3ee,#0ea5e9);
+        display:grid;place-items:center;font-weight:700;color:#04202a;font-size:15px}
+  h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12px;margin-top:1px}
+  .pill{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);
+        border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:rgba(255,255,255,.03)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#4b5563}
+  .dot.on{background:var(--accent2);box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+  .dot.bad{background:var(--bad)}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+        border-radius:var(--radius);padding:14px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);
+           margin:0 0 10px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .tag{margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;
+                padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .k{color:var(--fg);font-size:14px}
+  .row .k small{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:1px}
+  .row .v{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;text-align:right}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .tile .t{font-size:11px;color:var(--muted);letter-spacing:.4px}
+  .tile .n{font-size:17px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tile .n small{font-size:11px;color:var(--muted);font-weight:400;margin-left:3px}
+
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .qbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-start;justify-content:center;
+        background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;
+        padding:12px;cursor:pointer;transition:.16s;color:var(--fg);text-align:left;font:inherit;
+        min-height:72px}
+  .qbtn:active{transform:scale(.985)}
+  .qbtn .qt{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .qbtn .qs{font-size:11px;color:var(--muted)}
+  .qbtn .qi{width:8px;height:8px;border-radius:50%;background:#4b5563;flex:0 0 auto;display:inline-block}
+  .qbtn.on{background:linear-gradient(160deg,rgba(34,211,238,.16),rgba(34,211,238,.05));
+           border-color:rgba(34,211,238,.42)}
+  .qbtn.on .qi{background:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.16)}
+  .qbtn.on .qs{color:rgba(34,211,238,.85)}
+  .qbtn.danger{background:linear-gradient(160deg,rgba(248,113,113,.18),rgba(248,113,113,.05));
+               border-color:rgba(248,113,113,.45)}
+  .qbtn.danger .qi{background:var(--bad)}
+  .qbtn.danger .qs{color:rgba(248,113,113,.9)}
+  .qbtn[disabled]{opacity:.4;cursor:default}
+  .qbtn.busy{opacity:.6}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:99px;
+         border:1px solid var(--line);color:var(--muted)}
+  .badge.live{border-color:rgba(52,211,153,.45);color:var(--accent2);background:rgba(52,211,153,.09)}
+  .badge.warn{border-color:rgba(251,191,36,.45);color:var(--warn);background:rgba(251,191,36,.09)}
+
+  button{font:inherit;color:var(--fg);background:rgba(255,255,255,.06);border:1px solid var(--line);
+         border-radius:11px;padding:9px 14px;cursor:pointer;transition:.15s}
+  button:active{transform:scale(.98)}
+  button.primary{background:linear-gradient(145deg,#22d3ee,#0891b2);border-color:transparent;color:#032027;font-weight:650}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:default}
+  .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .sw{position:relative;width:48px;height:28px;flex:0 0 auto}
+  .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+  .sw i{position:absolute;inset:0;border-radius:999px;background:#2a3240;transition:.2s}
+  .sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+               background:#8b97a8;transition:.2s}
+  .sw input:checked + i{background:rgba(34,211,238,.28)}
+  .sw input:checked + i::after{left:23px;background:var(--accent)}
+  .sw input:disabled + i{opacity:.5}
+  select{font:inherit;color:var(--fg);background:#1a222d;border:1px solid var(--line);
+         border-radius:10px;padding:7px 10px;max-width:58%}
+  .devlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .dev{display:flex;align-items:center;gap:10px;justify-content:space-between;
+       background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:11px;padding:9px 12px}
+  .dev .a{font-size:12px;color:var(--muted)}
+  .bar{height:8px;border-radius:99px;background:#202a36;overflow:hidden;margin:12px 0 6px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;
+         background:linear-gradient(90deg,#22d3ee,#34d399);transition:width .25s}
+  .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);
+        font-variant-numeric:tabular-nums}
+  .log{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9aa7b8;
+       max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .log div{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.5}
+  .formrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:10px 0}
+  .fld{display:flex;flex-direction:column;gap:4px;flex:1 1 120px;min-width:0}
+  .fld label{font-size:11px;color:var(--muted)}
+  .fld input{width:100%;font:inherit;color:var(--fg);background:rgba(255,255,255,.04);
+             border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .fld input:focus{outline:none;border-color:rgba(34,211,238,.55)}
+  .formrow>button{flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+         background:#1b2430;border:1px solid var(--line);border-radius:12px;padding:10px 14px;
+         font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.45);transition:.25s;pointer-events:none;max-width:90vw;z-index:60}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .url{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);
+       word-break:break-all;text-decoration:none;display:block;margin:2px 0 8px}
+  .mask{position:fixed;inset:0;background:rgba(4,7,11,.72);backdrop-filter:blur(4px);
+        display:none;place-items:center;padding:20px;z-index:50}
+  .mask.show{display:grid}
+  .login{width:100%;max-width:330px;background:var(--card);border:1px solid var(--line);
+         border-radius:var(--radius);padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .login h3{margin:0 0 6px;font-size:16px}
+  .login p{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.5}
+  .login input{width:100%;font:inherit;color:var(--fg);background:#1a222d;border:1px solid var(--line);
+               border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .login button{width:100%}
+  .err{color:var(--bad)}
+  .ok{color:var(--accent2)}
+  @media (prefers-color-scheme:light){
+    :root{--bg:#f5f7fa;--card:#fff;--card2:#fff;--line:rgba(15,23,42,.09);--fg:#0f172a;--muted:#64748b;
+          --accent:#0e7490;--accent2:#059669}
+    body{background:radial-gradient(120% 60% at 50% 0%,#e0f2fe 0%,var(--bg) 55%) no-repeat,var(--bg)}
+    .sw i{background:#d7dee8}.sw i::after{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+    .tile,select,button,.qbtn{background:rgba(15,23,42,.03)}
+    .qbtn.on{background:linear-gradient(160deg,rgba(14,116,144,.12),rgba(14,116,144,.04))}
+    .qbtn.danger{background:linear-gradient(160deg,rgba(220,38,38,.12),rgba(220,38,38,.04))}
+    .login input,.fld input{background:rgba(15,23,42,.03);color:var(--fg)}
+    .log{color:#475569}
+    select{background:#fff}
+    .toast{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">P4</div>
+    <div>
+      <h1>P4-CAN 车控台</h1>
+      <div class="sub">F50 网关 · 蓝牙直连 · 灯光 / 功能 / 升级</div>
+    </div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="linkText">未连接</span></div>
+  </header>
+
+  <section class="card">
+    <h2>链路</h2>
+    <div class="row"><span class="k">设备</span><span class="v" id="devName">—</span></div>
+    <div class="row"><span class="k">地址 / MTU</span><span class="v" id="devAddr">—</span></div>
+    <div class="btns">
+      <button class="primary" id="btnConnect">连接</button>
+      <button id="btnScan">扫描</button>
+      <button class="ghost" id="btnDisconnect">断开</button>
+    </div>
+    <div class="devlist" id="devList"></div>
+    <div class="hint" id="connHint">先点「连接」自动找 P4-CAN；扫不到再手动扫描。</div>
+  </section>
+
+  <section class="card">
+    <h2>概览</h2>
+    <div class="grid">
+      <div class="tile"><div class="t">固件</div><div class="n" id="sFw">—</div></div>
+      <div class="tile"><div class="t">运行时长</div><div class="n" id="sUp">—</div></div>
+      <div class="tile"><div class="t">CAN</div><div class="n" id="sCan">—</div></div>
+      <div class="tile"><div class="t">空闲堆</div><div class="n" id="sHeap">—</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>快捷控制<span class="tag" id="ctlTag">—</span></h2>
+    <div class="quick" id="quick">
+      <button class="qbtn" id="qHs"><span class="qt"><i class="qi"></i>远光爆闪</span><span class="qs" id="qHsS">三连 / 按住</span></button>
+      <button class="qbtn" id="qFog"><span class="qt"><i class="qi"></i>后雾爆闪</span><span class="qs" id="qFogS">双击起闪</span></button>
+      <button class="qbtn" id="qAmb"><span class="qt"><i class="qi"></i>氛围灯闪</span><span class="qs" id="qAmbS">跟随转向</span></button>
+      <button class="qbtn" id="qPerm"><span class="qt"><i class="qi"></i>AP 强制远光</span><span class="qs" id="qPermS">需拨杆</span></button>
+      <button class="qbtn" id="qAsh"><span class="qt"><i class="qi"></i>自动挂挡</span><span class="qs" id="qAshS">P/R 自动</span></button>
+      <button class="qbtn" id="qStop"><span class="qt"><i class="qi"></i>立即停止</span><span class="qs" id="qStopS">爆闪中可用</span></button>
+    </div>
+    <div class="hint" id="ctlHint">开关直接写进 P4（NVS），断电保留。爆闪起闪后想停就按「立即停止」。</div>
+  </section>
+
+  <section class="card" id="lightCard">
+    <h2>灯光 / 爆闪<span class="tag" id="ltBadge">—</span></h2>
+    <div class="row">
+      <span class="k">远光爆闪<small id="ltHighSrc">—</small></span>
+      <span class="v" id="ltHigh">—</span>
+    </div>
+    <div class="row">
+      <span class="k">后雾灯爆闪<small>双击后雾灯起闪</small></span>
+      <span class="v" id="ltFog">—</span>
+    </div>
+    <div class="row">
+      <span class="k">远光时长<small>最长闪多久；0 = 手动，再按一下停</small></span>
+      <select id="selHighSec"><option value="0">手动停止</option></select>
+    </div>
+    <div class="row">
+      <span class="k">后雾时长<small>0 = 手动停止</small></span>
+      <select id="selFogSec"><option value="0">手动停止</option></select>
+    </div>
+    <div class="row">
+      <span class="k">动态刹车灯</span>
+      <select id="selBrake"><option value="0">关闭</option><option value="1">标准</option><option value="2">强</option></select>
+    </div>
+    <div class="hint" id="lightHint">状态每 8 秒刷一次，操作后立即刷新。数据经蓝牙，约 0.2–1 秒。</div>
+  </section>
+
+  <section class="card" id="featCard">
+    <h2>功能<span class="tag" id="featTag">—</span></h2>
+    <div class="row"><span class="k">电池预热<small>冷天提升充电功率</small></span><label class="sw"><input type="checkbox" id="fPreheat"><i></i></label></div>
+    <div class="row"><span class="k">门把手取消<small>离车自动收门把手</small></span><label class="sw"><input type="checkbox" id="fDoorCancel"><i></i></label></div>
+    <div class="row"><span class="k">AP 驾驶档<small>AP 手感随驾驶档位</small></span><label class="sw"><input type="checkbox" id="fApProfile"><i></i></label></div>
+    <div class="row"><span class="k">TL SSC 恢复<small>恢复被禁的召唤 / 自动泊车</small></span><label class="sw"><input type="checkbox" id="fTlssc"><i></i></label></div>
+    <div class="btns"><button id="btnFeatReload">重新读取</button></div>
+    <div class="hint" id="featHint">灰掉的项表示当前车型 / 档案不支持。</div>
+  </section>
+
+  <section class="card" id="wifiCard">
+    <h2>板子 Wi-Fi<span class="tag" id="wifiTag">—</span></h2>
+    <div class="row"><span class="k">热点<small id="wifiIp">—</small></span><span class="v" id="wifiAp">—</span></div>
+    <div class="row"><span class="k">上游中继<small id="wifiUpSub">—</small></span><span class="v" id="wifiUp">—</span></div>
+    <div class="row"><span class="k">射频<small>关闭后 30 秒内可撤销</small></span><span class="v" id="wifiRadio">—</span></div>
+    <div class="btns">
+      <button id="btnWifiOn" class="primary" disabled>开启 Wi-Fi</button>
+      <button id="btnWifiOff">关闭 Wi-Fi</button>
+      <button class="ghost" id="btnWifiCancel" disabled>撤销关闭</button>
+    </div>
+    <div class="formrow">
+      <div class="fld"><label>热点名称</label><input id="wifiSsid" maxlength="32" autocomplete="off" spellcheck="false"></div>
+      <div class="fld"><label>新密码（留空不变）</label><input id="wifiPass" type="password" maxlength="63" autocomplete="new-password"></div>
+      <button id="btnWifiApply">应用热点</button>
+    </div>
+    <div class="formrow">
+      <div class="fld"><label>中继 SSID</label><input id="upSsid" maxlength="32" autocomplete="off" spellcheck="false"></div>
+      <div class="fld"><label>中继密码</label><input id="upPass" type="password" maxlength="63" autocomplete="new-password"></div>
+      <button id="btnUpJoin">连接中继</button>
+      <button class="ghost" id="btnUpOff">停止</button>
+    </div>
+    <div class="row"><span class="k">上电恢复<small>重启后自动打开 Wi-Fi</small></span><label class="sw"><input type="checkbox" id="wifiBootOn"><i></i></label></div>
+    <div class="row"><span class="k">无连接休眠<small>无设备连接时自动关闭射频</small></span><label class="sw"><input type="checkbox" id="wifiSleep"><i></i></label></div>
+    <div class="row"><span class="k">休眠等待</span><select id="wifiSleepMin"></select></div>
+    <div class="btns"><button id="btnWifiPolicy">保存电源设置</button><button class="ghost" id="btnWifiReload">刷新</button></div>
+    <div class="hint" id="wifiHint">热点配置写进 P4 的 NVS；改 SSID 只会重启热点，不影响蓝牙和 CAN。</div>
+  </section>
+
+  <section class="card" id="btCard">
+    <h2>板子蓝牙（S3XY）<span class="tag" id="btTag">—</span></h2>
+    <div class="row"><span class="k">蓝牙主机<small id="btSub">—</small></span><label class="sw"><input type="checkbox" id="btEnable"><i></i></label></div>
+    <div class="row"><span class="k">自动回连<small>开机 / 断开后自动重连已配对设备</small></span><label class="sw"><input type="checkbox" id="btAuto"><i></i></label></div>
+    <div class="grid">
+      <div class="tile"><div class="t">已配对</div><div class="n" id="btPaired">—</div></div>
+      <div class="tile"><div class="t">已连接</div><div class="n" id="btConnected">—</div></div>
+    </div>
+    <div class="btns"><button class="ghost" id="btnBtReload">刷新状态</button></div>
+    <div class="hint" id="btHint">这里控制 S3XY 蓝牙按键主机，不影响 F50 → P4 的 BLE 控制链路。</div>
+  </section>
+
+  <section class="card">
+    <h2>固件升级<span class="tag">OTA</span></h2>
+    <div class="hint" id="otaHint">选 `P4can-No-Reboot-…-ota.bin`（约 1.8 MB，2 分钟内）。走蓝牙专用通道，比完整面板快十倍。刷完 P4 自动重启。</div>
+    <div class="btns">
+      <input type="file" id="otaFile" accept=".bin" style="display:none">
+      <button id="btnPick">选择文件</button>
+      <button class="primary" id="btnOta" disabled>上传并刷写</button>
+    </div>
+    <div class="bar"><i id="otaBar"></i></div>
+    <div class="meta"><span id="otaText">未开始</span><span id="otaPct">0%</span></div>
+  </section>
+
+  <section class="card">
+    <h2>公网访问</h2>
+    <div class="row"><span class="k">隧道</span><span class="v" id="pubState">—</span></div>
+    <a class="url" id="pubUrl" href="#" target="_blank" rel="noreferrer">—</a>
+    <div class="btns"><button id="btnCopyUrl" disabled>复制带口令的链接</button></div>
+    <div class="hint" id="pubHint">frp 隧道：地址固定，F50 主动外连，不需要公网 IP。</div>
+  </section>
+
+  <section class="card">
+    <h2>日志</h2>
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="mask" id="loginMask">
+  <div class="login">
+    <h3>输入访问口令</h3>
+    <p>网关开了口令校验（公网暴露时默认开启）。口令在 F50 的 <code>/etc/p4link.token</code>，或启动日志里的「访问口令」那一行。</p>
+    <input id="loginInput" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="8 位口令">
+    <button class="primary" id="loginBtn">进入</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TOKEN_KEY = 'p4token';
+let state = null;
+let tunnelState = null;
+let needAuth = false;
+let pending = false;
+let otaFileName = '';
+let lights = null;          // /api/lighting/stats
+let feats = null;           // /api/features/status
+let wifi = null;            // { status, uplink }
+let bt = null;              // /api/s3xy/stats
+let wifiPolicyDirty = false; // 用户正在改电源策略时别被轮询回填
+
+// 口令：URL 里的 ?t= 最优先（公网链接直接带上，点开就进），否则用上次存的
+let token = new URLSearchParams(location.search).get('t') || localStorage.getItem(TOKEN_KEY) || '';
+(function rememberToken() {
+  if (!new URLSearchParams(location.search).has('t')) return;
+  localStorage.setItem(TOKEN_KEY, token);
+  history.replaceState(null, '', location.pathname);   // 别把口令留在地址栏/截图里
+})();
+
+function authHeaders(base) {
+  const h = Object.assign({}, base || {});
+  if (token) h['X-P4-Token'] = token;
+  return h;
+}
+
+function showLogin(on) {
+  needAuth = !!on;
+  $('loginMask').classList.toggle('show', !!on);
+  if (on) setTimeout(() => $('loginInput').focus(), 60);
+}
+
+function saveToken(v) {
+  token = (v || '').trim();
+  localStorage.setItem(TOKEN_KEY, token);
+  needAuth = false;
+  showLogin(false);
+  refresh();
+}
+
+$('loginBtn').onclick = () => saveToken($('loginInput').value);
+$('loginInput').onkeydown = (e) => { if (e.key === 'Enter') saveToken($('loginInput').value); };
+
+function toast(msg, bad) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.color = bad ? 'var(--bad)' : 'var(--fg)';
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function api(path, opts) {
+  opts = Object.assign({cache: 'no-store'}, opts || {});
+  opts.headers = authHeaders(opts.headers);
+  const res = await fetch(path, opts);
+  if (res.status === 401) {
+    token = '';
+    localStorage.removeItem(TOKEN_KEY);
+    showLogin(true);
+    throw new Error('需要访问口令');
+  }
+  const data = await res.json().catch(() => ({ok: false, error: 'HTTP ' + res.status}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+// ── 走蓝牙的 API（固件 HTTP 隧道）。必须串行：一条 BLE 链路同时只能跑一个事务
+let bleChain = Promise.resolve();
+function ble(task) {
+  const run = bleChain.then(task, task);
+  bleChain = run.then(() => {}, () => {});
+  return run;
+}
+
+function bridgeFetch(path, opts) {
+  return ble(async () => {
+    if (!state || !state.connected) throw new Error('先连接 P4');
+    if (!state.apiReady) throw new Error('固件不支持控制通道，刷 v3.29.3-ble2 及以上');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 28000);
+    try {
+      const res = await fetch('/b' + path, Object.assign({cache: 'no-store', signal: ctrl.signal}, opts || {}));
+      if (res.status === 401) { saveToken(''); throw new Error('需要访问口令'); }
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch (_) { throw new Error('响应不是 JSON：' + text.slice(0, 60)); }
+      if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('蓝牙响应超时（链路忙或接口过大）');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
+
+const bridgeGet = (path) => bridgeFetch(path);
+// 参数放 query 而不是 body：固件的 loopback POST 把 Content-Type 写死成 json，
+// 表单参数会被丢；而 Arduino WebServer 的 arg() 对 query 一视同仁。空 body 还
+// 顺带绕开了 apib 分片这条老 bug 路径，链路更短。
+function bridgePost(path, form) {
+  const qs = new URLSearchParams(form || {}).toString();
+  const url = qs ? path + (path.indexOf('?') >= 0 ? '&' : '?') + qs : path;
+  return bridgeFetch(url, {method: 'POST'});
+}
+
+function fmtUptime(s) {
+  // 固件 st 里的 up 是 "1298s" 这种带单位的字符串，Number() 会得到 NaN。
+  s = parseInt(String(s || '0').replace(/[^\d].*$/, ''), 10) || 0;
+  if (s < 60) return s + ' 秒';
+  if (s < 3600) return Math.floor(s / 60) + ' 分';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h + ' 时 ' + m + ' 分';
+}
+function fmtBytes(n) {
+  n = Number(n || 0);
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function setQuick(id, on, sub) {
+  $(id).classList.toggle('on', !!on);
+  $(id + 'S').textContent = sub;
+}
+
+// ── 渲染：链路 / 概览 / 快捷控制 / OTA
+function render() {
+  if (!state) return;
+  const st = state.status || {};
+  $('dot').className = 'dot' + (state.connected ? ' on' : (state.error ? ' bad' : ''));
+  $('linkText').textContent = state.connected
+    ? (state.address || '已连接')
+    : (state.error ? '异常' : '未连接');
+
+  $('devName').textContent = state.name || '—';
+  $('devAddr').textContent = state.connected
+    ? ((state.address || '—') + ' · ' + (state.mtu || '—') + ' B')
+    : '—';
+
+  $('sFw').textContent = st.fw || '—';
+  $('sUp').textContent = st.up ? fmtUptime(st.up) : '—';
+  $('sCan').innerHTML = st.can === '1' ? '<span class="ok">在线</span>' : (st.can ? '<span class="err">离线</span>' : '—');
+  $('sHeap').innerHTML = st.heap ? (Math.round(Number(st.heap) / 1024) + ' <small>KB</small>') : '—';
+
+  $('ctlTag').textContent = !state.connected ? '未连接' : (state.apiReady ? '就绪' : '固件不支持');
+
+  $('btnConnect').disabled = state.connected || pending;
+  $('btnDisconnect').disabled = !state.connected;
+  const ota = state.ota || {};
+  $('btnOta').disabled = !state.connected || !otaFileName || !!ota.active || !!state.busy;
+  $('otaFile').disabled = !!ota.active;
+
+  const total = Number(ota.total || 0), sent = Number(ota.sent || 0);
+  const pct = total ? Math.min(100, Math.round(sent / total * 100)) : 0;
+  $('otaBar').style.width = pct + '%';
+  $('otaPct').textContent = pct + '%';
+  if (ota.active) $('otaText').textContent = '刷写中 ' + fmtBytes(sent) + ' / ' + fmtBytes(total);
+  else if (ota.done) $('otaText').textContent = '已完成 · 等待 P4 重启';
+  else if (ota.error) $('otaText').innerHTML = '<span class="err">失败：' + ota.error + '</span>';
+  else $('otaText').textContent = '未开始';
+
+  const log = $('log');
+  log.innerHTML = (state.log || []).map(l => '<div>' + l.replace(/[<>&]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;'}[c])) + '</div>').join('');
+  log.scrollTop = log.scrollHeight;
+
+  const ready = !!(state.connected && state.apiReady);
+  ['qHs', 'qFog', 'qAmb', 'qPerm', 'qAsh'].forEach(id => { $(id).disabled = !ready; });
+  const running = !!(lights && (lights.strobeRunning || lights.highStrobeRunning ||
+                                lights.fogRunning || lights.fogStrobeRunning));
+  $('qStop').disabled = !ready || !running;
+  $('qStop').classList.toggle('danger', running);
+
+  // 开关态来自命令通道 st 的 perm/hs/fog/amb/ambp/ash
+  const on = (k) => st[k] === '1';
+  setQuick('qHs', on('hs'), on('hs') ? '已开启' : '已关闭');
+  setQuick('qFog', on('fog'), on('fog') ? '已开启' : '已关闭');
+  setQuick('qAmb', on('amb'), on('amb') ? ('预设 ' + (st.ambp || '?')) : '已关闭');
+  setQuick('qPerm', on('perm'), on('perm') ? '已开启' : '已关闭');
+  setQuick('qAsh', on('ash'), on('ash') ? '已开启' : '已关闭');
+
+  if (!ready) {
+    $('ctlHint').textContent = state.connected
+      ? '当前固件没有控制通道（api=1），刷最新版固件后才能用这些按钮。'
+      : '连接 P4 后可在这里直接控制灯光与功能。';
+  }
+}
+
+function renderLights() {
+  const L = lights;
+  if (!L) return;
+  const live = !!(L.strobeRunning || L.highStrobeRunning);
+  const fogLive = !!(L.fogRunning || L.fogStrobeRunning);
+  $('ltHigh').innerHTML = live ? '<span class="badge live">运行中</span>' : '<span class="badge">待触发</span>';
+  $('ltFog').innerHTML = fogLive ? '<span class="badge live">运行中</span>' : '<span class="badge">待触发</span>';
+  $('ltBadge').innerHTML = (live || fogLive) ? '<span class="badge live">爆闪中</span>' : '<span class="badge">空闲</span>';
+  $('ltHighSrc').textContent = L.highSource === 'button'
+    ? '方向盘远光按钮（无杆车）'
+    : (L.stalkSupported ? '左拨杆三连 / 按住' : '远光按钮');
+
+  const min = Number(L.secMin || 2), max = Number(L.secMax || 15);
+  const secs = [];
+  for (let i = min; i <= max; i++) secs.push(i);
+  fillSecs('selHighSec', secs, Number(L.highSec || 0));
+  fillSecs('selFogSec', secs, Number(L.fogSec || 0));
+  if (L.dynamicBrakeMode != null) $('selBrake').value = String(L.dynamicBrakeMode);
+
+  if (L.highStrobeSupported === false) {
+    $('lightHint').innerHTML = '<span class="badge warn">当前车型不支持远光爆闪</span>';
+    $('qPerm').disabled = true;
+    $('qPermS').textContent = '本车不支持';
+  } else {
+    $('lightHint').textContent = '状态每 8 秒刷一次，操作后立即刷新。数据经蓝牙，约 0.2–1 秒。';
+  }
+}
+
+function fillSecs(id, secs, cur) {
+  const el = $(id);
+  const want = [0].concat(secs);
+  const same = el.options.length === want.length && want.every((v, i) => Number(el.options[i].value) === v);
+  if (!same) {
+    el.innerHTML = want.map(v => '<option value="' + v + '">' + (v === 0 ? '手动停止（再按一下）' : v + ' 秒') + '</option>').join('');
+  }
+  if (document.activeElement !== el) el.value = String(cur);
+}
+
+function renderFeats() {
+  const F = feats;
+  if (!F) return;
+  const set = (id, val, supported) => {
+    const el = $(id);
+    el.disabled = !supported;
+    if (document.activeElement !== el) el.checked = !!val;
+  };
+  set('fPreheat', F.preheat, F.preheatSupported !== false);
+  set('fDoorCancel', F.doorCancel, F.bodyControlsSupported !== false);
+  set('fApProfile', F.apDriveProfile, F.apDriveProfileSupported !== false);
+  set('fTlssc', F.tlsscRestore, F.tlsscRestoreSupported !== false);
+  $('featTag').textContent = F.tlsscRestoreSupported === false ? '部分不支持' : '已读取';
+}
+
+function renderWifi() {
+  if (!wifi) return;
+  const w = wifi.status || {}, u = wifi.uplink || {}, r = u.radio || {};
+  $('wifiTag').textContent = w.hostedWifiStarted ? 'AP 在线' : 'AP 未启动';
+  $('wifiAp').textContent = w.ssid || '—';
+  $('wifiIp').textContent = w.ip || '—';
+
+  let upText = '—', upSub = '';
+  if (!u.enabled) {
+    upText = '<span class="badge">已关闭</span>';
+    upSub = '客户端只能访问 192.168.4.1';
+  } else if (u.connected) {
+    upText = '<span class="badge live">已连通</span>';
+    upSub = (u.ssid || '') + (u.ip ? ' · ' + u.ip : '') +
+            (u.napt ? ' · NAT 已开' : '') + (u.rssi ? ' · ' + u.rssi + ' dBm' : '');
+  } else {
+    upText = '<span class="badge warn">连接中</span>';
+    upSub = (u.ssid || '') + ' · 第 ' + (u.attempts || 0) + ' 次';
+    if (u.error) upSub += ' · ' + u.error;
+  }
+  $('wifiUp').innerHTML = upText;
+  $('wifiUpSub').textContent = upSub;
+
+  $('wifiRadio').innerHTML = r.pending
+    ? '<span class="badge warn">即将关闭 · ' + (r.offInSec || 0) + ' 秒</span>'
+    : (r.on === false ? '<span class="badge">已关闭</span>' : '<span class="badge live">开启</span>');
+  $('btnWifiOn').disabled = r.on !== false || !!r.pending;
+  $('btnWifiOff').disabled = r.on === false || !!r.pending;
+  $('btnWifiCancel').disabled = !r.pending;
+
+  if (!wifiPolicyDirty) {
+    $('wifiBootOn').checked = r.bootOn !== false;
+    $('wifiSleep').checked = !!r.sleepEn;
+    const sel = $('wifiSleepMin');
+    if (!sel.options.length) {
+      sel.innerHTML = [1, 2, 3, 5, 10, 15, 30, 60, 120]
+        .map(v => '<option value="' + v + '">' + v + ' 分钟</option>').join('');
+    }
+    if (document.activeElement !== sel) sel.value = String(r.sleepMin || 5);
+  }
+  $('wifiHint').textContent = w.passwordIsDefault
+    ? '当前还是默认密码 12345678，建议改掉。配置存在 NVS，改 SSID 只重启热点，不影响蓝牙和 CAN。'
+    : '配置存在 NVS，改 SSID 只重启热点，不影响蓝牙和 CAN。';
+  if (document.activeElement !== $('upSsid') && u.ssid) $('upSsid').value = u.ssid;
+}
+
+function renderBt() {
+  if (!bt) return;
+  const s = bt;
+  $('btTag').textContent = s.bluetoothEnabled ? '已开启' : '已关闭';
+  if (document.activeElement !== $('btEnable')) $('btEnable').checked = !!s.bluetoothEnabled;
+  if (document.activeElement !== $('btAuto')) $('btAuto').checked = !!s.autoEnabled;
+  $('btPaired').textContent = s.pairedCount != null ? s.pairedCount : '—';
+  $('btConnected').textContent = s.connectedCount != null ? s.connectedCount : '—';
+  $('btSub').textContent = s.scanning ? '正在扫描设备'
+    : (!s.bluetoothEnabled ? '主机已关闭'
+      : (s.bleInitialized ? '主机已初始化' : '待初始化'));
+  $('btHint').textContent = s.probeError
+    ? '主机提示：' + s.probeError + '。这里控制 S3XY 蓝牙按键，不影响 F50 的 BLE 控制链路。'
+    : '这里控制 S3XY 蓝牙按键主机，不影响 F50 → P4 的 BLE 控制链路。';
+}
+
+// ── 刷新
+async function refresh() {
+  if (needAuth && !token) return;      // 等口令，别每 1.5 秒弹一次
+  try {
+    const data = await api('/api/state');
+    const wasConnected = !!(state && state.connected);
+    state = data.state;
+    tunnelState = data.tunnel || null;
+    render();
+    renderTunnel();
+    if (state.connected && state.apiReady && !wasConnected) {
+      setTimeout(() => { reloadLights(true); reloadFeats(true); reloadWifi(true); reloadBt(true); }, 300);
+    }
+    if (!state.connected) { lights = null; feats = null; wifi = null; bt = null; }
+  } catch (e) {
+    if (e.message !== '需要访问口令') $('connHint').textContent = '网关无响应：' + e.message;
+  }
+}
+
+async function reloadLights(quiet) {
+  if (!state || !state.connected || !state.apiReady) return;
+  if (state.ota && state.ota.active) return;
+  try {
+    lights = await bridgeGet('/api/lighting/stats');
+    renderLights();
+    render();
+  } catch (e) {
+    if (!quiet) toast('灯光状态读取失败：' + e.message, true);
+    if (!lights) $('lightHint').innerHTML = '<span class="err">读不到灯光状态：' + e.message + '</span>';
+  }
+}
+
+async function reloadFeats(quiet) {
+  if (!state || !state.connected || !state.apiReady) return;
+  try {
+    feats = await bridgeGet('/api/features/status');
+    renderFeats();
+  } catch (e) {
+    if (!quiet) toast('功能状态读取失败：' + e.message, true);
+  }
+}
+
+async function reloadWifi(quiet) {
+  if (!state || !state.connected || !state.apiReady) return;
+  try {
+    const status = await bridgeGet('/api/wifi/status');
+    const uplink = await bridgeGet('/api/wifi/uplink');
+    wifi = {status, uplink: uplink.uplink || uplink};
+    renderWifi();
+  } catch (e) {
+    if (!quiet) toast('Wi-Fi 状态读取失败：' + e.message, true);
+  }
+}
+
+async function reloadBt(quiet) {
+  if (!state || !state.connected || !state.apiReady) return;
+  try {
+    bt = await bridgeGet('/api/s3xy/stats');
+    renderBt();
+  } catch (e) {
+    if (!quiet) toast('蓝牙状态读取失败：' + e.message, true);
+  }
+}
+
+const TUNNEL_TXT = {idle: '未启动', starting: '连接中…', up: '在线', error: '异常', stopped: '已停止'};
+
+function renderTunnel() {
+  const t = tunnelState;
+  if (!t) return;
+  $('pubState').textContent = (TUNNEL_TXT[t.state] || t.state) +
+    (t.mode === 'named' ? ' · 固定域名' : t.mode === 'frp' ? ' · frp' : ' · 临时子域');
+  const url = t.url || '';
+  if (url) {
+    const link = token ? url + '/?t=' + encodeURIComponent(token) : url + '/';
+    $('pubUrl').textContent = url;
+    $('pubUrl').href = link;
+    $('pubUrl').classList.remove('err');
+    $('btnCopyUrl').disabled = false;
+    $('btnCopyUrl').dataset.link = link;
+  } else {
+    $('pubUrl').textContent = t.error || '等待分配地址…';
+    $('pubUrl').removeAttribute('href');
+    $('pubUrl').classList.add('err');
+    $('btnCopyUrl').disabled = true;
+  }
+  $('pubHint').textContent = t.mode === 'named'
+    ? '命名隧道：域名固定，cloudflared 重启地址不变。'
+    : (t.mode === 'frp'
+      ? 'frp 隧道：frps 上的 remotePort，地址固定；F50 主动外连，不需要公网 IP。'
+      : 'Cloudflare 临时子域，cloudflared 重启会变；走 443 出网，不需要公网 IP。');
+}
+
+$('btnCopyUrl').onclick = async () => {
+  const link = $('btnCopyUrl').dataset.link || '';
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('链接已复制（含口令）');
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('链接已复制（含口令）'); }
+    catch (e) { toast(link); }
+    document.body.removeChild(ta);
+  }
+};
+
+// ── 控制动作
+async function cmd(line) {
+  pending = true; render();
+  try {
+    const r = await api('/api/cmd', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({line})
+    });
+    if (r.reply && r.reply.startsWith('err')) throw new Error(r.reply);
+    return r;
+  } catch (e) {
+    toast(e.message, true);
+    throw e;
+  } finally {
+    pending = false;
+    setTimeout(refresh, 120);
+  }
+}
+
+async function toggle(key, id, label) {
+  const st = (state && state.status) || {};
+  const cur = st[key] === '1';
+  const btn = $(id);
+  btn.classList.add('busy');
+  try {
+    await cmd('set ' + key + '=' + (cur ? 0 : 1));
+    toast(label + (cur ? ' 已关闭' : ' 已开启'));
+    setTimeout(() => reloadLights(true), 500);
+  } catch (_) {
+    /* cmd 里已经提示过 */
+  } finally {
+    btn.classList.remove('busy');
+  }
+}
+
+$('qHs').onclick = () => toggle('hs', 'qHs', '远光爆闪');
+$('qFog').onclick = () => toggle('fog', 'qFog', '后雾爆闪');
+$('qAmb').onclick = () => toggle('amb', 'qAmb', '氛围灯闪');
+$('qPerm').onclick = () => toggle('perm', 'qPerm', 'AP 强制远光');
+$('qAsh').onclick = () => toggle('ash', 'qAsh', '自动挂挡');
+
+// 立即停止：关权限会让固件 disarm 并补一帧灭灯；800 ms 后把权限恢复
+$('qStop').onclick = async () => {
+  const L = lights || {};
+  const st = (state && state.status) || {};
+  const needHs = st.hs === '1' && !!(L.strobeRunning || L.highStrobeRunning);
+  const needFog = st.fog === '1' && !!L.fogRunning;
+  if (!needHs && !needFog) return toast('当前没有在闪的灯', true);
+  const btn = $('qStop');
+  btn.classList.add('busy');
+  const off = [], back = [];
+  if (needHs) { off.push('hs=0'); back.push('hs=1'); }
+  if (needFog) { off.push('fog=0'); back.push('fog=1'); }
+  try {
+    await cmd('set ' + off.join(' '));
+    toast('已停止');
+    setTimeout(async () => {
+      try { await cmd('set ' + back.join(' ')); } catch (_) {}
+      reloadLights(true);
+    }, 800);
+  } catch (_) {
+    /* 已提示 */
+  } finally {
+    btn.classList.remove('busy');
+  }
+};
+
+async function pushLight(form) {
+  try {
+    const r = await bridgePost('/api/lighting/update', form);
+    lights = r;
+    renderLights();
+    render();
+    const key = Object.keys(form)[0];
+    toast('已保存' + (key === 'dynamicBrakeMode' ? '（动态刹车灯）' : ''));
+  } catch (e) {
+    toast('保存失败：' + e.message, true);
+    reloadLights(true);
+  }
+}
+$('selHighSec').onchange = (e) => pushLight({highSec: e.target.value});
+$('selFogSec').onchange = (e) => pushLight({fogSec: e.target.value});
+$('selBrake').onchange = (e) => pushLight({dynamicBrakeMode: e.target.value});
+
+async function pushFeat(path, id, label) {
+  const el = $(id);
+  const want = el.checked;
+  el.disabled = true;
+  try {
+    await bridgePost(path, {enabled: want ? 1 : 0});
+    toast(label + (want ? ' 已开启' : ' 已关闭'));
+    setTimeout(() => reloadFeats(true), 400);
+  } catch (e) {
+    toast('设置失败：' + e.message, true);
+    el.checked = !want;
+    el.disabled = false;
+  }
+}
+$('fPreheat').onchange = () => pushFeat('/api/features/preheat', 'fPreheat', '电池预热');
+$('fDoorCancel').onchange = () => pushFeat('/api/features/door-cancel', 'fDoorCancel', '门把手取消');
+$('fApProfile').onchange = () => pushFeat('/api/features/ap-drive-profile', 'fApProfile', 'AP 驾驶档');
+$('fTlssc').onchange = () => pushFeat('/api/features/tlssc-restore', 'fTlssc', 'TL SSC 恢复');
+$('btnFeatReload').onclick = () => { reloadFeats(false); reloadLights(true); };
+
+// ── 板子 Wi-Fi / 蓝牙
+async function wifiAction(path, form, label) {
+  try {
+    await bridgePost(path, form);
+    toast(label + ' 已提交');
+    setTimeout(() => reloadWifi(true), 800);
+  } catch (e) {
+    toast(label + ' 失败：' + e.message, true);
+    reloadWifi(true);
+  }
+}
+
+$('btnWifiReload').onclick = () => { reloadWifi(false); reloadBt(true); };
+$('btnWifiOn').onclick = async () => {
+  if (!confirm('重新开启 P4 的 Wi-Fi 热点？\n蓝牙控制链路不受影响。')) return;
+  await wifiAction('/api/wifi/power', {on: 1}, '开启 Wi-Fi');
+};
+$('btnWifiOff').onclick = async () => {
+  if (!confirm('关闭 P4 的 Wi-Fi 射频？30 秒内可以点「撤销关闭」。\n蓝牙控制链路不受影响。')) return;
+  await wifiAction('/api/wifi/power', {off: 1}, '关闭 Wi-Fi');
+};
+$('btnWifiCancel').onclick = () => wifiAction('/api/wifi/power', {cancel: 1}, '撤销关闭');
+$('btnUpOff').onclick = () => wifiAction('/api/wifi/uplink', {off: 1}, '停止中继');
+
+$('btnWifiApply').onclick = async () => {
+  const ssid = $('wifiSsid').value.trim();
+  const pass = $('wifiPass').value;
+  if (!ssid || ssid.length > 32) return toast('热点名称需 1–32 字符', true);
+  if (pass.length && (pass.length < 8 || pass.length > 63)) return toast('密码需 8–63 字符', true);
+  $('btnWifiApply').disabled = true;
+  try {
+    await bridgePost('/api/wifi/apply', {ssid, password: pass});
+    $('wifiPass').value = '';
+    toast('热点配置已保存');
+    setTimeout(() => reloadWifi(true), 1200);
+  } catch (e) {
+    toast('热点设置失败：' + e.message, true);
+  } finally {
+    $('btnWifiApply').disabled = false;
+  }
+};
+
+$('btnUpJoin').onclick = async () => {
+  const ssid = $('upSsid').value.trim();
+  const pass = $('upPass').value;
+  if (!ssid || ssid.length > 32) return toast('先填中继 SSID', true);
+  if (pass.length && (pass.length < 8 || pass.length > 63)) return toast('密码需 8–63 字符', true);
+  $('btnUpJoin').disabled = true;
+  try {
+    await bridgePost('/api/wifi/uplink', {ssid, password: pass});
+    $('upPass').value = '';
+    toast('中继连接已提交');
+    setTimeout(() => reloadWifi(true), 1200);
+  } catch (e) {
+    toast('中继设置失败：' + e.message, true);
+  } finally {
+    $('btnUpJoin').disabled = false;
+  }
+};
+
+['wifiBootOn', 'wifiSleep', 'wifiSleepMin'].forEach(id => {
+  $(id).addEventListener('change', () => { wifiPolicyDirty = true; });
+});
+$('btnWifiPolicy').onclick = async () => {
+  const form = {
+    save: 1,
+    bootOn: $('wifiBootOn').checked ? 1 : 0,
+    sleepEn: $('wifiSleep').checked ? 1 : 0,
+    sleepMin: $('wifiSleepMin').value || 5
+  };
+  try {
+    await bridgePost('/api/wifi/power', form);
+    wifiPolicyDirty = false;
+    toast('电源设置已保存');
+    reloadWifi(true);
+  } catch (e) {
+    toast('电源设置失败：' + e.message, true);
+  }
+};
+
+$('btnBtReload').onclick = () => reloadBt(false);
+$('btEnable').onchange = async (e) => {
+  const want = e.target.checked;
+  e.target.disabled = true;
+  try {
+    await bridgePost(want ? '/api/s3xy/bluetooth-enable' : '/api/s3xy/bluetooth-disable');
+    toast('蓝牙主机已' + (want ? '开启' : '关闭'));
+    setTimeout(() => reloadBt(true), 900);
+  } catch (err) {
+    e.target.checked = !want;
+    toast('蓝牙开关失败：' + err.message, true);
+  } finally {
+    e.target.disabled = false;
+  }
+};
+$('btAuto').onchange = async (e) => {
+  const want = e.target.checked;
+  e.target.disabled = true;
+  try {
+    await bridgePost(want ? '/api/s3xy/auto-enable' : '/api/s3xy/auto-disable');
+    toast('自动回连已' + (want ? '开启' : '关闭'));
+    setTimeout(() => reloadBt(true), 600);
+  } catch (err) {
+    e.target.checked = !want;
+    toast('自动回连设置失败：' + err.message, true);
+  } finally {
+    e.target.disabled = false;
+  }
+};
+
+// ── 链路
+$('btnConnect').onclick = async () => {
+  pending = true; render();
+  $('connHint').textContent = '正在连接（最多 40 秒）…';
+  try {
+    const r = await api('/api/connect', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    toast('已连接 ' + r.link.address);
+    $('connHint').textContent = '已连接。断开后 P4 会重新开始广播，直接再点连接即可。';
+  } catch (e) {
+    toast('连接失败：' + e.message, true);
+    $('connHint').textContent = '连接失败：' + e.message;
+  } finally { pending = false; refresh(); }
+};
+
+$('btnDisconnect').onclick = async () => {
+  try { await api('/api/disconnect', {method: 'POST'}); toast('已断开'); }
+  catch (e) { toast(e.message, true); }
+  setTimeout(refresh, 200);
+};
+
+$('btnScan').onclick = async () => {
+  $('btnScan').disabled = true;
+  $('btnScan').textContent = '扫描中…';
+  $('devList').innerHTML = '';
+  try {
+    const r = await api('/api/scan?timeout=8');
+    if (!r.devices.length) {
+      $('devList').innerHTML = '<div class="hint">没扫到 P4-CAN。确认 P4 上电、蓝牙通道没关。</div>';
+    } else {
+      $('devList').innerHTML = r.devices.map(d =>
+        '<div class="dev"><div><div>' + d.name + '</div><div class="a">' + d.address +
+        (d.rssi != null ? ' · ' + d.rssi + ' dBm' : '') + '</div></div>' +
+        '<button data-addr="' + d.address + '">连接</button></div>').join('');
+      $('devList').querySelectorAll('button').forEach(b => {
+        b.onclick = async () => {
+          b.disabled = true; b.textContent = '连接中…';
+          try {
+            await api('/api/connect', {method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({address: b.dataset.addr})});
+            toast('已连接'); refresh();
+          } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = '连接'; }
+        };
+      });
+    }
+  } catch (e) { toast('扫描失败：' + e.message, true); }
+  $('btnScan').disabled = false;
+  $('btnScan').textContent = '扫描';
+};
+
+// ── OTA
+$('btnPick').onclick = () => $('otaFile').click();
+$('otaFile').onchange = (e) => {
+  const f = e.target.files[0];
+  otaFileName = f ? f.name : '';
+  if (f) {
+    $('btnPick').textContent = f.name.length > 18 ? f.name.slice(0, 16) + '…' : f.name;
+    $('otaText').textContent = fmtBytes(f.size) + ' · 待上传';
+  }
+  render();
+};
+
+$('btnOta').onclick = async () => {
+  const f = $('otaFile').files[0];
+  if (!f) return;
+  if (!confirm('刷写 ' + f.name + '（' + fmtBytes(f.size) + '）？\n过程中不要断开蓝牙或断电。')) return;
+  $('btnOta').disabled = true;
+  $('otaText').textContent = '上传到网关…';
+  try {
+    const res = await fetch('/api/ota', {
+      method: 'POST',
+      headers: authHeaders({'Content-Type': 'application/octet-stream', 'X-Filename': f.name}),
+      body: f
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+    toast('已开始刷写');
+  } catch (e) {
+    toast('上传失败：' + e.message, true);
+    $('btnOta').disabled = false;
+  }
+  refresh();
+};
+
+refresh();
+setInterval(refresh, 1500);
+
+// 灯光状态：页面可见时每 8 秒一次（一条 BLE 事务约 0.2–0.5 秒，不会把通道占满）
+setInterval(() => {
+  if (document.hidden) return;
+  reloadLights(true);
+}, 8000);
+
+// Wi-Fi / 蓝牙状态变化没那么快，错开轮询，避免把 BLE 通道占满
+setInterval(() => {
+  if (document.hidden) return;
+  reloadWifi(true);
+}, 15000);
+setInterval(() => {
+  if (document.hidden) return;
+  reloadBt(true);
+}, 21000);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) reloadLights(true);
+});
+</script>
+</body>
+</html>
