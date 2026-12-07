@@ -170,7 +170,6 @@ j <id> end
 <table>
   <tr>
     <td align="center"><img src="docs/sponsor/web_douyin.jpg" width="220" alt="抖音二维码"><br><sub><b>抖音 · @耶基大学懂事长</b><br>抖音号 <code>yejiuni</code></sub></td>
-    <td align="center"><img src="docs/sponsor/web_wechatauthor.jpg" width="220" alt="微信作者二维码"><br><sub><b>微信 · 扫码添加</b></sub></td>
   </tr>
 </table>
 

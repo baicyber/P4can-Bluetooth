@@ -170,7 +170,6 @@ For the page to actually work, two external conditions must be met:
 <table>
   <tr>
     <td align="center"><img src="docs/sponsor/web_douyin.jpg" width="220" alt="Douyin QR"><br><sub><b>Douyin · @耶基大学懂事长</b><br>ID <code>yejiuni</code></sub></td>
-    <td align="center"><img src="docs/sponsor/web_wechatauthor.jpg" width="220" alt="WeChat QR"><br><sub><b>WeChat · scan to add</b></sub></td>
   </tr>
 </table>
 
